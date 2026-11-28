@@ -25,7 +25,7 @@ Built for **GenLayer Mission 104 — "Internet Court: Partner Demo Lab"**
 - **Deployed contract (GenLayer Studionet):** `0x0af5480b851A708bCCb078A7f9A8A40b077A57c1`
 - **Explorer:** https://explorer-studio.genlayer.com/address/0x0af5480b851A708bCCb078A7f9A8A40b077A57c1
 <!-- PLACEHOLDER: demo video link -->
-- **Demo video (≤45s):** `TODO — link to the demo video`
+- **Demo video (44s):** [bridgecourt-demo.mp4](https://github.com/Sentaseba/bridgecourt/blob/main/bridgecourt-demo.mp4)
 
 ## Why GenLayer is used meaningfully
 
