@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BridgeCourt — An Internet Court for Cross-Chain Transfers</title>
+<meta name="description" content="BridgeCourt is a GenLayer Intelligent Contract that judges LI.FI cross-chain transfers and records a validator-consensus verdict on-chain: delivered as promised, or not.">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<style>
+  :root{
+    --purple:#3B2A6D;
+    --purple-dark:#2A1D4E;
+    --ink:#1c1830;
+    --muted:#5d5878;
+    --line:#e4e0f2;
+    --bg:#ffffff;
+    --panel:#faf9fd;
+    --ok:#0e7a3d;
+    --ok-bg:#e7f6ec;
+    --bad:#b3261e;
+    --bad-bg:#fdecea;
+    --wait:#8a6d00;
+    --wait-bg:#fdf6e0;
+    --holo:linear-gradient(100deg,#b8f1ff 0%,#d9c6ff 28%,#ffc7e3 55%,#c9ffd9 80%,#b8f1ff 100%);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55}
+  a{color:var(--purple);text-decoration:underline;text-underline-offset:2px}
+  .holo-bar{height:6px;background:var(--holo)}
+  .wrap{max-width:880px;margin:0 auto;padding:0 20px 64px}
+  header{display:flex;align-items:center;gap:16px;padding:28px 0 8px}
+  header img{width:64px;height:64px;border-radius:14px}
+  header h1{margin:0;font-size:30px;color:var(--purple-dark);letter-spacing:.2px}
+  header p{margin:2px 0 0;color:var(--muted);font-size:15px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 24px;margin-top:22px}
+  .card h2{margin:0 0 10px;font-size:19px;color:var(--purple-dark)}
+  .card p{margin:8px 0}
+  .verdict-kinds{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+  .chip{font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:#fff}
+  .chip.ok{color:var(--ok);background:var(--ok-bg);border-color:#bfe6cc}
+  .chip.bad{color:var(--bad);background:var(--bad-bg);border-color:#f3c2be}
+  .chip.wait{color:var(--wait);background:var(--wait-bg);border-color:#eee0a8}
+  label{display:block;font-weight:600;font-size:14px;margin:16px 0 6px}
+  input[type=text],input[type=number]{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#fff;color:var(--ink)}
+  input:focus{outline:2px solid var(--purple);outline-offset:1px}
+  .hint{font-size:13px;color:var(--muted);margin-top:5px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;align-items:center}
+  button{cursor:pointer;border:0;border-radius:10px;padding:11px 18px;font-size:15px;font-weight:600}
+  button.primary{background:var(--purple);color:#fff}
+  button.primary:hover{background:var(--purple-dark)}
+  button.ghost{background:#fff;color:var(--purple);border:1px solid var(--purple)}
+  button[disabled]{opacity:.55;cursor:not-allowed}
+  .linklike{background:none;border:0;color:var(--purple);text-decoration:underline;font-size:14px;padding:0;font-weight:500}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;word-break:break-all}
+  .status{margin-top:18px;border-top:1px dashed var(--line);padding-top:16px;display:none}
+  .steps{list-style:none;margin:0;padding:0}
+  .steps li{padding:6px 0 6px 30px;position:relative;color:var(--muted);font-size:15px}
+  .steps li::before{content:"○";position:absolute;left:4px;top:6px;font-size:14px}
+  .steps li.active{color:var(--ink);font-weight:600}
+  .steps li.active::before{content:"◐";color:var(--purple)}
+  .steps li.done{color:var(--ink)}
+  .steps li.done::before{content:"●";color:var(--ok)}
+  .steps li.failed{color:var(--bad)}
+  .steps li.failed::before{content:"●";color:var(--bad)}
+  .note{font-size:13px;color:var(--muted)}
+  .error{display:none;margin-top:16px;background:var(--bad-bg);color:var(--bad);border:1px solid #f3c2be;border-radius:10px;padding:12px 14px;font-size:14px}
+  .verdict{display:none;margin-top:18px;border-radius:12px;padding:18px 20px;border:1px solid var(--line);background:#fff}
+  .verdict.show{display:block}
+  .verdict .big{font-size:21px;font-weight:700;margin:0 0 4px}
+  .verdict.ok{border-color:#bfe6cc;background:var(--ok-bg)}
+  .verdict.ok .big{color:var(--ok)}
+  .verdict.bad{border-color:#f3c2be;background:var(--bad-bg)}
+  .verdict.bad .big{color:var(--bad)}
+  .verdict.wait{border-color:#eee0a8;background:var(--wait-bg)}
+  .verdict.wait .big{color:var(--wait)}
+  table.facts{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
+  table.facts td{padding:5px 8px 5px 0;vertical-align:top;border-bottom:1px solid rgba(0,0,0,.06)}
+  table.facts td.k{color:var(--muted);white-space:nowrap;width:170px}
+  footer{margin-top:34px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px}
+  .walletbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+  #sdkError{display:none}
+</style>
+</head>
+<body>
+<div class="holo-bar"></div>
+<div class="wrap">
+
+  <header>
+    <img src="logo.svg" alt="BridgeCourt logo">
+    <div>
+      <h1>BridgeCourt</h1>
+      <p>An Internet Court for cross-chain transfers — on GenLayer Studionet.</p>
+    </div>
+  </header>
+
+  <section class="card">
+    <h2>What is this?</h2>
+    <p>
+      BridgeCourt is a GenLayer Intelligent Contract that judges cross-chain transfers executed
+      through <a href="https://li.fi" target="_blank" rel="noopener">LI.FI</a>. Give it the transaction
+      hash of a LI.FI transfer, and the contract reads the transfer's <em>live</em> status from LI.FI's
+      public API, reduces it to a single verdict — and GenLayer's validators must reach consensus on
+      that verdict, under the Equivalence Principle, before it is written on-chain:
+    </p>
+    <div class="verdict-kinds">
+      <span class="chip ok">DELIVERED_AS_PROMISED — the value arrived</span>
+      <span class="chip bad">NOT_DELIVERED — failed, refunded, or never existed</span>
+      <span class="chip wait">PENDING — still in flight, or not yet indexed</span>
+    </div>
+    <p>
+      The stored verdict is a public, queryable judgment, recorded together with the evidence behind
+      it: LI.FI's raw status and substatus, the sending and receiving transaction hashes, the amounts,
+      and the bridge tool used. Anyone can act on it — for example, an escrow arrangement can release
+      funds only once BridgeCourt has ruled <span class="mono">DELIVERED_AS_PROMISED</span>.
+      LI.FI is the execution layer; BridgeCourt is the adjudication layer that verifies it delivered.
+    </p>
+    <p class="note">
+      Verdicts are judgments about LI.FI's status record at the moment of the call, reached by
+      validator consensus. They are evidence for a decision, not a guarantee by LI.FI or GenLayer.
+      Studionet is a sandbox network — judging a transfer costs test GEN only, never real funds.
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>Ask the court</h2>
+    <p class="note" style="margin-top:0">
+      Contract:
+      <a class="mono" href="https://explorer-studio.genlayer.com/address/0x0af5480b851A708bCCb078A7f9A8A40b077A57c1" target="_blank" rel="noopener">0x0af5480b851A708bCCb078A7f9A8A40b077A57c1</a>
+      · Judgments recorded so far: <strong id="totalJudgments">…</strong>
+    </p>
+
+    <label for="txHash">LI.FI transfer — sending transaction hash</label>
+    <input type="text" id="txHash" placeholder="0x…" autocomplete="off" spellcheck="false">
+    <div class="hint">The hash of the transaction that sent the transfer on its source chain.
+      <button type="button" class="linklike" id="fillSample">Fill in the documented sample transfer</button>
+      (LI.FI's own API-docs example, Arbitrum → Taiko).</div>
+
+    <label for="fromChain">Source chain ID <span style="font-weight:400;color:var(--muted)">(optional — speeds up LI.FI's lookup; leave empty if unknown)</span></label>
+    <input type="number" id="fromChain" placeholder="e.g. 42161 for Arbitrum" min="0" step="1">
+
+    <div class="row">
+      <button type="button" class="ghost" id="lookupBtn">Look up existing verdict</button>
+      <button type="button" class="primary" id="judgeBtn">Judge this transfer</button>
+    </div>
+    <div class="hint">Looking up is a free read — no wallet needed. Judging asks the validators to rule
+      (or re-rule, refreshing a PENDING verdict) and needs a wallet on GenLayer Studionet.</div>
+
+    <div class="walletbar">
+      <button type="button" class="ghost" id="connectBtn">Connect wallet</button>
+      <span class="note" id="walletState">Wallet not connected — needed only for judging.</span>
+    </div>
+
+    <div class="error" id="errorBox"></div>
+
+    <div class="status" id="statusBox">
+      <ol class="steps">
+        <li id="stepWallet">Wallet connected</li>
+        <li id="stepSubmit">Judgment transaction submitted</li>
+        <li id="stepConsensus">Validators reaching consensus — <span id="txStatusName">…</span></li>
+        <li id="stepVerdict">Verdict recorded on-chain</li>
+      </ol>
+      <p class="note" id="txLine" style="display:none">Transaction:
+        <a class="mono" id="txLink" href="#" target="_blank" rel="noopener"></a></p>
+      <p class="note" id="statusNote"></p>
+    </div>
+
+    <div class="verdict" id="verdictBox">
+      <p class="big" id="verdictTitle"></p>
+      <p class="note" id="verdictSub" style="margin:0"></p>
+      <table class="facts" id="verdictFacts"></table>
+    </div>
+  </section>
+
+  <footer>
+    BridgeCourt · Built by RORO (<a href="https://github.com/Sentaseba" target="_blank" rel="noopener">@Sentaseba</a>) ·
+    Contract source &amp; docs: <a href="https://github.com/Sentaseba/bridgecourt" target="_blank" rel="noopener">github.com/Sentaseba/bridgecourt</a> ·
+    Network: GenLayer Studionet (chain 61999) · Partner integration: LI.FI status API (keyless, public).
+  </footer>
+</div>
+
+<script type="module">
+// BridgeCourt frontend — talks to the deployed Intelligent Contract
+// 0x0af5480b851A708bCCb078A7f9A8A40b077A57c1 on GenLayer Studionet (chain 61999)
+// via the official genlayer-js SDK (v2.2.0, loaded from the jsDelivr CDN).
+//
+// Contract interface (from bridgecourt.py — the deployed source):
+//   judge_transfer(tx_hash: str, from_chain: u256) -> str   [write, returns the stored record as JSON]
+//   get_verdict(tx_hash: str) -> str                       [view, returns the record JSON; raises if unjudged]
+//   get_total_judgments() -> u256                          [view]
+//   get_purpose() -> str                                   [view]
+// A verdict record is JSON: { tx_hash, verdict, raw_status, substatus,
+//   sending_tx_hash, receiving_tx_hash, sending_amount, receiving_amount,
+//   tool, lifi_explorer_link, judged_by, judged_at }.
+
+const CONTRACT = "0x0af5480b851A708bCCb078A7f9A8A40b077A57c1";
+const EXPLORER = "https://explorer-studio.genlayer.com";
+const SDK_URL = "https://cdn.jsdelivr.net/npm/genlayer-js@2.2.0/+esm";
+const SAMPLE = {
+  txHash: "0xe1ffdcf09d5aa92a2d89b1b39db3f8cadf09428a296cce0d5e387595ac83d08f",
+  fromChain: 42161,
+};
+
+const $ = (id) => document.getElementById(id);
+const els = {
+  total: $("totalJudgments"), hash: $("txHash"), chain: $("fromChain"),
+  lookup: $("lookupBtn"), judge: $("judgeBtn"), connect: $("connectBtn"),
+  walletState: $("walletState"), error: $("errorBox"), status: $("statusBox"),
+  txStatusName: $("txStatusName"), txLine: $("txLine"), txLink: $("txLink"),
+  statusNote: $("statusNote"), verdict: $("verdictBox"),
+  verdictTitle: $("verdictTitle"), verdictSub: $("verdictSub"),
+  verdictFacts: $("verdictFacts"),
+  steps: { wallet: $("stepWallet"), submit: $("stepSubmit"),
+           consensus: $("stepConsensus"), verdict: $("stepVerdict") },
+};
+
+let createClient = null, studionet = null;
+let readClient = null, writeClient = null, account = null;
+
+function showError(msg) {
+  els.error.textContent = msg;
+  els.error.style.display = "block";
+}
+function clearError() { els.error.style.display = "none"; }
+
+function setStep(el, state) { el.className = state || ""; }
+
+// TransactionStatus names in genlayer-js (numeric order matches the enum).
+const STATUS_BY_NUMBER = ["UNINITIALIZED","PENDING","PROPOSING","COMMITTING","REVEALING",
+  "ACCEPTED","UNDETERMINED","FINALIZED","CANCELED","APPEAL_REVEALING","APPEAL_COMMITTING",
+  "VALIDATORS_TIMEOUT","LEADER_TIMEOUT","LEADER_REVEALING"];
+function statusNameOf(tx) {
+  if (!tx) return null;
+  if (typeof tx.statusName === "string") return tx.statusName;
+  if (typeof tx.status === "string") return tx.status;
+  if (typeof tx.status === "number") return STATUS_BY_NUMBER[tx.status] || null;
+  return null;
+}
+
+const VERDICT_LABELS = {
+  DELIVERED_AS_PROMISED: { cls: "ok",   title: "Delivered as promised",
+    sub: "The court ruled that the value arrived on the destination chain as promised." },
+  NOT_DELIVERED: { cls: "bad",  title: "Not delivered",
+    sub: "The court ruled that the transfer failed, was refunded, or never existed as a LI.FI transfer." },
+  PENDING: { cls: "wait", title: "Pending",
+    sub: "The transfer is still in flight (or not yet indexed by LI.FI). Judge it again once it settles — re-judging refreshes the stored verdict." },
+};
+
+function renderVerdict(record) {
+  const v = VERDICT_LABELS[record.verdict] || { cls: "wait", title: record.verdict || "Unknown", sub: "" };
+  els.verdict.className = "verdict show " + v.cls;
+  els.verdictTitle.textContent = v.title + (record.verdict ? "  ·  " + record.verdict : "");
+  els.verdictSub.textContent = v.sub;
+  const rows = [];
+  const row = (k, val, mono = true) => {
+    if (val === undefined || val === null || val === "") return;
+    rows.push(`<tr><td class="k">${k}</td><td class="${mono ? "mono" : ""}">${val}</td></tr>`);
+  };
+  const hashCell = (h) => h ? `<a href="${EXPLORER}/address/${h}" target="_blank" rel="noopener">${h}</a>` : "";
+  row("LI.FI raw status", record.raw_status, false);
+  row("LI.FI substatus", record.substatus, false);
+  row("Bridge / route tool", record.tool, false);
+  row("Sending tx", hashCell(record.sending_tx_hash));
+  row("Receiving tx", hashCell(record.receiving_tx_hash));
+  row("Amount sent", record.sending_amount ? record.sending_amount + ' <span class="note">(as reported by LI.FI, smallest unit)</span>' : "");
+  row("Amount received", record.receiving_amount ? record.receiving_amount + ' <span class="note">(as reported by LI.FI, smallest unit)</span>' : "");
+  if (record.lifi_explorer_link)
+    row("LI.FI explorer", `<a href="${record.lifi_explorer_link}" target="_blank" rel="noopener">${record.lifi_explorer_link}</a>`);
+  row("Judged by", hashCell(record.judged_by));
+  if (record.judged_at)
+    row("Judged at", new Date(Number(record.judged_at) * 1000).toLocaleString(), false);
+  els.verdictFacts.innerHTML = rows.join("");
+}
+
+function parseRecord(raw) {
+  if (typeof raw === "string") return JSON.parse(raw);
+  return raw; // SDK may already return a decoded value in some paths
+}
+
+async function refreshTotal() {
+  try {
+    const total = await readClient.readContract({
+      address: CONTRACT, functionName: "get_total_judgments", args: [],
+    });
+    els.total.textContent = String(total);
+  } catch (e) {
+    els.total.textContent = "unavailable";
+  }
+}
+
+async function lookup() {
+  clearError();
+  const hash = els.hash.value.trim();
+  if (!hash) { showError("Paste a LI.FI transfer's sending transaction hash first."); return; }
+  els.lookup.disabled = true;
+  try {
+    const raw = await readClient.readContract({
+      address: CONTRACT, functionName: "get_verdict", args: [hash],
+    });
+    renderVerdict(parseRecord(raw));
+  } catch (e) {
+    els.verdict.className = "verdict";
+    showError("No verdict recorded for this transfer yet. Judge it to ask the court for a ruling.");
+  } finally {
+    els.lookup.disabled = false;
+  }
+}
+
+async function connectWallet() {
+  clearError();
+  if (!window.ethereum) {
+    showError("No EVM wallet found in this browser. Install or enable a wallet (e.g. MetaMask or OKX Wallet) to judge a transfer. Looking up an existing verdict works without one.");
+    return;
+  }
+  try {
+    const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+    account = accounts && accounts[0];
+    if (!account) throw new Error("The wallet returned no account.");
+    writeClient = createClient({ chain: studionet, account, provider: window.ethereum });
+    // Switch (or add) the GenLayer Studionet network in the wallet — documented genlayer-js helper.
+    await writeClient.connect("studionet");
+    els.walletState.textContent = "Connected: " + account + " · GenLayer Studionet (61999)";
+    setStep(els.steps.wallet, "done");
+  } catch (e) {
+    showError("Wallet connection failed: " + (e.shortMessage || e.message || e));
+  }
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function judge() {
+  clearError();
+  const hash = els.hash.value.trim();
+  if (!hash) { showError("Paste a LI.FI transfer's sending transaction hash first."); return; }
+  if (hash.length < 32 || hash.length > 128 || /\s/.test(hash)) {
+    showError("That does not look like a single transaction hash (the contract accepts 32–128 characters, no spaces).");
+    return;
+  }
+  if (!writeClient) await connectWallet();
+  if (!writeClient) return; // connectWallet already showed the reason
+
+  const fromChainRaw = els.chain.value.trim();
+  const fromChain = fromChainRaw === "" ? 0 : Number(fromChainRaw);
+  if (!Number.isInteger(fromChain) || fromChain < 0) {
+    showError("Source chain ID must be a whole number (or left empty)."); return;
+  }
+
+  els.judge.disabled = true;
+  els.verdict.className = "verdict";
+  els.status.style.display = "block";
+  setStep(els.steps.submit, "active");
+  setStep(els.steps.consensus, "");
+  setStep(els.steps.verdict, "");
+  els.statusNote.textContent = "Waiting for the wallet to sign the judgment transaction…";
+  els.txLine.style.display = "none";
+
+  let txHash;
+  try {
+    const res = await writeClient.writeContract({
+      address: CONTRACT,
+      functionName: "judge_transfer",
+      args: [hash, BigInt(fromChain)],
+      value: BigInt(0),
+    });
+    txHash = typeof res === "string" ? res : (res && (res.hash || res.transactionHash)) || null;
+    if (!txHash) throw new Error("The wallet did not return a transaction hash.");
+  } catch (e) {
+    setStep(els.steps.submit, "failed");
+    els.statusNote.textContent = "";
+    showError("Judgment transaction was not submitted: " + (e.shortMessage || e.message || e));
+    els.judge.disabled = false;
+    return;
+  }
+
+  setStep(els.steps.submit, "done");
+  els.txLink.textContent = txHash;
+  els.txLink.href = EXPLORER + "/tx/" + txHash;
+  els.txLine.style.display = "block";
+  setStep(els.steps.consensus, "active");
+  els.statusNote.textContent = "The leader validator is fetching the live LI.FI status; the other validators are independently checking the reduced facts (Equivalence Principle). This can take a few minutes.";
+
+  // Poll the transaction until the validators decide, then read the stored record.
+  const deadline = Date.now() + 12 * 60 * 1000;
+  let decided = false;
+  while (Date.now() < deadline) {
+    await sleep(4000);
+    let name = null;
+    try {
+      const tx = await readClient.getTransaction({ hash: txHash });
+      name = statusNameOf(tx);
+    } catch (e) { /* transient read failure — keep polling */ }
+    if (name) els.txStatusName.textContent = name;
+    if (name === "CANCELED") {
+      setStep(els.steps.consensus, "failed");
+      els.statusNote.textContent = "";
+      showError("The transaction was canceled by consensus. Nothing was recorded — you can judge the transfer again.");
+      els.judge.disabled = false;
+      return;
+    }
+    if (name === "ACCEPTED" || name === "FINALIZED") { decided = true; break; }
+  }
+  if (!decided) {
+    setStep(els.steps.consensus, "");
+    els.statusNote.textContent = "Consensus is taking longer than this page will wait. The transaction is still on its way — look the verdict up with the same hash in a few minutes.";
+    els.judge.disabled = false;
+    return;
+  }
+
+  // The verdict is only real once it is the stored, consensus-backed record.
+  try {
+    const raw = await readClient.readContract({
+      address: CONTRACT, functionName: "get_verdict", args: [hash],
+    });
+    renderVerdict(parseRecord(raw));
+    setStep(els.steps.consensus, "done");
+    setStep(els.steps.verdict, "done");
+    els.statusNote.textContent = "The ruling below is the record stored on-chain by validator consensus.";
+    refreshTotal();
+  } catch (e) {
+    setStep(els.steps.consensus, "done");
+    els.statusNote.textContent = "Consensus was reached, but the stored verdict could not be read back just now. Use “Look up existing verdict” with the same hash.";
+  }
+  els.judge.disabled = false;
+}
+
+async function init() {
+  try {
+    const sdk = await import(SDK_URL);
+    createClient = sdk.createClient;
+    studionet = sdk.chains.studionet;
+  } catch (e) {
+    showError("Could not load the official genlayer-js SDK from the CDN (cdn.jsdelivr.net). Check your connection and reload — without the SDK this page cannot talk to the contract.");
+    return;
+  }
+  readClient = createClient({ chain: studionet });
+  refreshTotal();
+  $("fillSample").addEventListener("click", () => {
+    els.hash.value = SAMPLE.txHash;
+    els.chain.value = SAMPLE.fromChain;
+  });
+  els.lookup.addEventListener("click", lookup);
+  els.judge.addEventListener("click", judge);
+  els.connect.addEventListener("click", connectWallet);
+}
+init();
+</script>
+</body>
+</html>
